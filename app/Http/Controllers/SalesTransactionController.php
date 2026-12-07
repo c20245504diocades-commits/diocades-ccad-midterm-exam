@@ -40,6 +40,9 @@ class SalesTransactionController extends Controller
 
     public function pos(): Response
     {
+        $cashier = User::query()->whereKey(session('cashier_on_shift_id'))->first(['id', 'name'])
+            ?? User::query()->orderBy('name')->firstOrFail(['id', 'name']);
+
         return Inertia::render('pos', [
             'beverages' => Beverage::query()
                 ->with('categoryDefinition')
@@ -49,7 +52,7 @@ class SalesTransactionController extends Controller
             'addOns' => AddOn::query()->where('is_available', true)->orderBy('name')->get(),
             'customerTypes' => CustomerType::query()->orderBy('name')->get(['id', 'name']),
             'cashiers' => User::query()->orderBy('name')->get(['id', 'name']),
-            'cashier' => User::query()->orderBy('name')->firstOrFail(['id', 'name']),
+            'cashier' => $cashier,
             'recentTransactions' => SalesTransaction::query()
                 ->with(['items.beverage.categoryDefinition', 'items.addOn'])
                 ->latest()

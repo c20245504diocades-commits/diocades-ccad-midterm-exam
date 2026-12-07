@@ -13,6 +13,36 @@ class SalesTransactionTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create([
+            'email' => 'auth@coffee-shop.invalid',
+        ]));
+    }
+
+    public function test_root_redirects_guests_to_login(): void
+    {
+        auth()->logout();
+
+        $this->get('/')
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_selected_cashier_stays_on_shift_after_visiting_dashboard(): void
+    {
+        $this->seed();
+        $cashier = User::query()->where('name', 'Alex Morgan')->firstOrFail();
+
+        $this->post(route('cashier-on-shift.update'), ['cashier_id' => $cashier->id])
+            ->assertRedirect();
+        $this->get('/dashboard')->assertOk();
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('cashier.id', $cashier->id));
+    }
+
     public function test_pos_displays_available_menu_and_cashier(): void
     {
         $this->seed();
@@ -24,7 +54,7 @@ class SalesTransactionTest extends TestCase
                 ->has('beverages', 6)
                 ->has('addOns', 3)
                 ->has('customerTypes', 3)
-                ->has('cashiers', 2)
+                ->has('cashiers', 3)
                 ->has('recentTransactions', 0)
                 ->where('beverages.0.unit_price', '40.00')
                 ->where('addOns.0.price', '10.00')
@@ -57,6 +87,7 @@ class SalesTransactionTest extends TestCase
                 ->where('recentTransactions.0.customer_type', 'Regular')
                 ->where('recentTransactions.0.payment_channel', 'Cash')
                 ->where('recentTransactions.0.items.0.beverage.name', 'Americano')
+                ->where('recentTransactions.0.items.0.size', 'Medium')
                 ->where('recentTransactions.0.items.0.add_on.name', 'Oat milk'));
     }
 

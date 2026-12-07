@@ -59,6 +59,68 @@ class CoffeeShopService
         });
     }
 
+    public function updateCategory(string $id, array $data): BeverageCategory
+    {
+        return DB::transaction(function () use ($id, $data) {
+            $category = BeverageCategory::query()->findOrFail($id);
+            $name = $this->sanitizeText($data['name']);
+
+            if ($name === '') {
+                throw ValidationException::withMessages(['name' => 'The category name must contain text.']);
+            }
+
+            $category->update(['name' => $name]);
+
+            return $category->refresh();
+        });
+    }
+
+    public function updateCustomerType(string $id, array $data): CustomerType
+    {
+        return DB::transaction(function () use ($id, $data) {
+            $customerType = CustomerType::query()->findOrFail($id);
+            $name = $this->sanitizeText($data['name']);
+
+            if ($name === '') {
+                throw ValidationException::withMessages(['name' => 'The customer type name must contain text.']);
+            }
+
+            $customerType->update(['name' => $name]);
+
+            return $customerType->refresh();
+        });
+    }
+
+    public function deleteCategory(string $id): void
+    {
+        DB::transaction(function () use ($id) {
+            $category = BeverageCategory::query()->lockForUpdate()->findOrFail($id);
+
+            if ($category->beverages()->exists()) {
+                throw ValidationException::withMessages([
+                    'name' => 'Move all beverages to another category before removing this category.',
+                ]);
+            }
+
+            $category->delete();
+        });
+    }
+
+    public function deleteCustomerType(string $id): void
+    {
+        DB::transaction(function () use ($id) {
+            $customerType = CustomerType::query()->lockForUpdate()->findOrFail($id);
+
+            if ($customerType->salesTransactions()->exists()) {
+                throw ValidationException::withMessages([
+                    'name' => 'This customer type is used by existing sales and cannot be removed.',
+                ]);
+            }
+
+            $customerType->delete();
+        });
+    }
+
     public function createTransaction(array $data): SalesTransaction
     {
         return DB::transaction(function () use ($data) {

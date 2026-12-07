@@ -10,16 +10,30 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', [SalesTransactionController::class, 'pos'])->name('pos');
 Route::get('/welcome', fn () => Inertia::render('welcome'))->name('welcome');
-Route::get('/home', [SalesTransactionController::class, 'pos'])->name('home');
-Route::post('/transactions', [SalesTransactionController::class, 'store'])->name('transactions.store');
-Route::resource('sales-transactions', SalesTransactionController::class)->only(['index', 'create', 'store', 'update', 'destroy']);
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('/', [SalesTransactionController::class, 'pos'])->name('pos');
+    Route::get('/home', [SalesTransactionController::class, 'pos'])->name('home');
+    Route::post('/cashier-on-shift', function (Illuminate\Http\Request $request) {
+        $validated = $request->validate([
+            'cashier_id' => ['required', 'integer', 'exists:users,id'],
+        ]);
+
+        $request->session()->put('cashier_on_shift_id', (int) $validated['cashier_id']);
+
+        return back();
+    })->name('cashier-on-shift.update');
+    Route::post('/transactions', [SalesTransactionController::class, 'store'])->name('transactions.store');
+    Route::resource('sales-transactions', SalesTransactionController::class)->only(['index', 'create', 'store', 'update', 'destroy']);
+
     Route::resource('beverages', BeverageController::class)->only(['index', 'create', 'store', 'update']);
     Route::post('beverage-categories', [BeverageCategoryController::class, 'store'])->name('beverage-categories.store');
+    Route::put('beverage-categories/{category}', [BeverageCategoryController::class, 'update'])->name('beverage-categories.update');
+    Route::delete('beverage-categories/{category}', [BeverageCategoryController::class, 'destroy'])->name('beverage-categories.destroy');
     Route::post('customer-types', [CustomerTypeController::class, 'store'])->name('customer-types.store');
+    Route::put('customer-types/{customerType}', [CustomerTypeController::class, 'update'])->name('customer-types.update');
+    Route::delete('customer-types/{customerType}', [CustomerTypeController::class, 'destroy'])->name('customer-types.destroy');
 
     Route::get('dashboard', function () {
         $now = now();
@@ -60,16 +74,15 @@ Route::middleware(['auth'])->group(function () {
             'summary' => [
                 'todaySales' => round($todaySales, 2),
                 'todayOrders' => $todayOrders,
-                'averageOrder' => $todayOrders > 0 ? round($todaySales / $todayOrders, 2) : 0,
                 'menuItems' => Beverage::query()->count(),
             ],
             'weeklySales' => $weeklySales,
             'topItems' => $topItems,
             'recentTransactions' => SalesTransaction::query()
-                ->with('cashier:id,name')
+                ->with(['cashier:id,name', 'customerTypeRecord:id,name', 'items.beverage:id,name'])
                 ->latest()
                 ->limit(6)
-                ->get(['id', 'receipt_code', 'cashier_id', 'customer_type', 'payment_channel', 'total_paid', 'created_at']),
+                ->get(['id', 'receipt_code', 'cashier_id', 'customer_type_id', 'payment_channel', 'total_paid', 'created_at']),
         ]);
     })->name('dashboard');
 });

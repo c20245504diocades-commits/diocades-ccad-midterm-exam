@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AddOn;
 use App\Models\Beverage;
+use App\Models\BeverageCategory;
 use App\Models\CustomerType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -13,6 +14,15 @@ use Tests\TestCase;
 class CoffeeShopResourceTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create([
+            'email' => 'auth@coffee-shop.invalid',
+        ]));
+    }
 
     public function test_coffee_shop_schema_has_six_domain_tables_and_uses_users_for_cashiers(): void
     {
@@ -144,8 +154,66 @@ class CoffeeShopResourceTest extends TestCase
         $this->assertDatabaseHas('customer_types', ['name' => 'Member']);
     }
 
+    public function test_categories_and_customer_types_can_be_renamed_and_unused_ones_removed(): void
+    {
+        $this->seed();
+
+        $coffee = BeverageCategory::query()->where('name', 'Coffee')->firstOrFail();
+        $this->putJson(route('beverage-categories.update', $coffee->id), ['name' => 'Hot Coffee'])
+            ->assertOk()
+            ->assertJsonPath('name', 'Hot Coffee');
+        $this->assertDatabaseHas('beverages', ['name' => 'Americano', 'category_id' => $coffee->id]);
+
+        $unusedCategory = BeverageCategory::query()->create(['name' => 'Seasonal']);
+        $this->deleteJson(route('beverage-categories.destroy', $unusedCategory->id))
+            ->assertOk()
+            ->assertJsonPath('message', 'Category removed.');
+        $this->assertDatabaseMissing('beverage_categories', ['id' => $unusedCategory->id]);
+
+        $student = CustomerType::query()->where('name', 'Student')->firstOrFail();
+        $this->putJson(route('customer-types.update', $student->id), ['name' => 'Member'])
+            ->assertOk()
+            ->assertJsonPath('name', 'Member');
+
+        $unusedCustomerType = CustomerType::query()->create(['name' => 'Visitor']);
+        $this->deleteJson(route('customer-types.destroy', $unusedCustomerType->id))
+            ->assertOk()
+            ->assertJsonPath('message', 'Customer type removed.');
+        $this->assertDatabaseMissing('customer_types', ['id' => $unusedCustomerType->id]);
+    }
+
+    public function test_categories_and_customer_types_in_use_cannot_be_removed(): void
+    {
+        $this->seed();
+        $category = BeverageCategory::query()->where('name', 'Coffee')->firstOrFail();
+        $customerType = CustomerType::query()->where('name', 'Regular')->firstOrFail();
+        $beverage = Beverage::query()->where('name', 'Americano')->firstOrFail();
+        $cashier = User::query()->where('name', 'Alex Morgan')->firstOrFail();
+
+        app(\App\Services\CoffeeShopService::class)->createTransaction([
+            'cashier_id' => $cashier->id,
+            'customer_type' => $customerType->name,
+            'payment_channel' => 'Cash',
+            'items' => [
+                ['beverage_id' => $beverage->id, 'size' => 'Medium', 'quantity' => 1],
+            ],
+        ]);
+
+        $this->deleteJson(route('beverage-categories.destroy', $category->id))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('name');
+        $this->deleteJson(route('customer-types.destroy', $customerType->id))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('name');
+
+        $this->assertDatabaseHas('beverage_categories', ['id' => $category->id]);
+        $this->assertDatabaseHas('customer_types', ['id' => $customerType->id]);
+    }
+
     public function test_beverage_management_redirects_guests_to_login(): void
     {
+        auth()->logout();
+
         $this->get(route('beverages.index'))->assertRedirect(route('login'));
     }
 

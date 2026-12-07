@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import AppearanceToggleDropdown from '@/components/appearance-dropdown';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { type BreadcrumbItem as BreadcrumbItemType, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
@@ -14,15 +15,16 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
                 <SidebarTrigger className="-ml-1" />
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
-            {!auth.user && (
-                <div className="ml-auto">
+            <div className="ml-auto flex items-center gap-2">
+                {!auth.user && (
                     <Button size="sm" asChild>
                         <Link href={route('login')}>
                             <LogIn /> Log in
                         </Link>
                     </Button>
-                </div>
-            )}
+                )}
+                <AppearanceToggleDropdown />
+            </div>
         </header>
     );
 }

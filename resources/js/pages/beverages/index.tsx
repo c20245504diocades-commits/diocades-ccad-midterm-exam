@@ -1,5 +1,5 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { Coffee, Plus, Search, Tags, UsersRound } from 'lucide-react';
+import { Coffee, Pencil, Plus, Search, Tags, Trash2, UsersRound } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +15,12 @@ import { type BreadcrumbItem } from '@/types';
 
 type Category = { id: number; name: string; beverages_count?: number };
 type CustomerType = { id: number; name: string; sales_transactions_count?: number };
+type RemovalTarget = {
+    kind: 'category' | 'customer type';
+    id: number;
+    name: string;
+    usageCount: number;
+};
 type Beverage = {
     id: number;
     name: string;
@@ -60,6 +66,9 @@ export default function BeverageIndex({
     const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
     const [customerTypeDialogOpen, setCustomerTypeDialogOpen] = useState(false);
     const [editingBeverage, setEditingBeverage] = useState<Beverage | null>(null);
+    const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+    const [editingCustomerType, setEditingCustomerType] = useState<CustomerType | null>(null);
+    const [removalTarget, setRemovalTarget] = useState<RemovalTarget | null>(null);
     const { flash } = usePage<{ flash: { success?: string } }>().props;
 
     const beverageForm = useForm<BeverageFormData>({
@@ -71,6 +80,7 @@ export default function BeverageIndex({
     });
     const categoryForm = useForm({ name: '' });
     const customerTypeForm = useForm({ name: '' });
+    const removalForm = useForm({});
 
     useEffect(() => {
         if (openCreateDialog) setBeverageDialogOpen(true);
@@ -127,6 +137,53 @@ export default function BeverageIndex({
             beverageForm.post(route('beverages.store'), {
                 onSuccess: () => setBeverageDialogOpen(false),
             });
+        }
+    }
+
+    function openCategoryDialog(category?: Category) {
+        setEditingCategory(category ?? null);
+        categoryForm.setData('name', category?.name ?? '');
+        categoryForm.clearErrors();
+        setCategoryDialogOpen(true);
+    }
+
+    function openCustomerTypeDialog(customerType?: CustomerType) {
+        setEditingCustomerType(customerType ?? null);
+        customerTypeForm.setData('name', customerType?.name ?? '');
+        customerTypeForm.clearErrors();
+        setCustomerTypeDialogOpen(true);
+    }
+
+    function submitCategory(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const options = { onSuccess: () => setCategoryDialogOpen(false) };
+
+        if (editingCategory) {
+            categoryForm.put(route('beverage-categories.update', editingCategory.id), options);
+        } else {
+            categoryForm.post(route('beverage-categories.store'), options);
+        }
+    }
+
+    function submitCustomerType(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const options = { onSuccess: () => setCustomerTypeDialogOpen(false) };
+
+        if (editingCustomerType) {
+            customerTypeForm.put(route('customer-types.update', editingCustomerType.id), options);
+        } else {
+            customerTypeForm.post(route('customer-types.store'), options);
+        }
+    }
+
+    function removeManagedItem() {
+        if (!removalTarget) return;
+
+        const options = { onSuccess: () => setRemovalTarget(null) };
+        if (removalTarget.kind === 'category') {
+            removalForm.delete(route('beverage-categories.destroy', removalTarget.id), options);
+        } else {
+            removalForm.delete(route('customer-types.destroy', removalTarget.id), options);
         }
     }
 
@@ -250,7 +307,7 @@ export default function BeverageIndex({
                                                 <td className="px-3 py-4 font-medium">{currency.format(Number(beverage.unit_price))}</td>
                                                 <td className="px-3 py-4">
                                                     <Badge variant={beverage.is_available ? 'default' : 'outline'}>
-                                                        {beverage.is_available ? 'Available' : 'Hidden'}
+                                                        {beverage.is_available ? 'Available' : 'Not available'}
                                                     </Badge>
                                                 </td>
                                                 <td className="px-3 py-4 text-right">
@@ -306,11 +363,7 @@ export default function BeverageIndex({
                                     variant="outline"
                                     size="icon"
                                     aria-label="Add category"
-                                    onClick={() => {
-                                        categoryForm.reset();
-                                        categoryForm.clearErrors();
-                                        setCategoryDialogOpen(true);
-                                    }}
+                                    onClick={() => openCategoryDialog()}
                                 >
                                     <Plus />
                                 </Button>
@@ -319,10 +372,40 @@ export default function BeverageIndex({
                                 {categories.map((category) => (
                                     <div key={category.id} className="flex items-center justify-between rounded-lg border px-3 py-2.5">
                                         <span className="text-sm font-medium">{category.name}</span>
-                                        <Badge variant="secondary">{category.beverages_count ?? 0}</Badge>
+                                        <div className="flex items-center gap-2">
+                                            <Badge variant="secondary">{category.beverages_count ?? 0}</Badge>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                aria-label={`Edit ${category.name}`}
+                                                onClick={() => openCategoryDialog(category)}
+                                            >
+                                                <Pencil />
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                aria-label={`Remove ${category.name}`}
+                                                title={category.beverages_count ? 'Move beverages to another category before removing this category.' : 'Remove category'}
+                                                disabled={(category.beverages_count ?? 0) > 0}
+                                                onClick={() =>
+                                                    setRemovalTarget({
+                                                        kind: 'category',
+                                                        id: category.id,
+                                                        name: category.name,
+                                                        usageCount: category.beverages_count ?? 0,
+                                                    })
+                                                }
+                                            >
+                                                <Trash2 className="text-destructive" />
+                                            </Button>
+                                        </div>
                                     </div>
                                 ))}
                                 {categories.length === 0 && <p className="text-muted-foreground text-sm">Add a category to organize the menu.</p>}
+                                <p className="text-muted-foreground pt-1 text-xs">Move beverages to another category before removing a category in use.</p>
                             </CardContent>
                         </Card>
 
@@ -336,11 +419,7 @@ export default function BeverageIndex({
                                     variant="outline"
                                     size="icon"
                                     aria-label="Add customer type"
-                                    onClick={() => {
-                                        customerTypeForm.reset();
-                                        customerTypeForm.clearErrors();
-                                        setCustomerTypeDialogOpen(true);
-                                    }}
+                                    onClick={() => openCustomerTypeDialog()}
                                 >
                                     <Plus />
                                 </Button>
@@ -349,10 +428,40 @@ export default function BeverageIndex({
                                 {customerTypes.map((customerType) => (
                                     <div key={customerType.id} className="flex items-center justify-between rounded-lg border px-3 py-2.5">
                                         <span className="text-sm font-medium">{customerType.name}</span>
-                                        <Badge variant="secondary">{customerType.sales_transactions_count ?? 0} sales</Badge>
+                                        <div className="flex items-center gap-2">
+                                            <Badge variant="secondary">{customerType.sales_transactions_count ?? 0} sales</Badge>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                aria-label={`Edit ${customerType.name}`}
+                                                onClick={() => openCustomerTypeDialog(customerType)}
+                                            >
+                                                <Pencil />
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                aria-label={`Remove ${customerType.name}`}
+                                                title={customerType.sales_transactions_count ? 'Customer types used by existing sales cannot be removed.' : 'Remove customer type'}
+                                                disabled={(customerType.sales_transactions_count ?? 0) > 0}
+                                                onClick={() =>
+                                                    setRemovalTarget({
+                                                        kind: 'customer type',
+                                                        id: customerType.id,
+                                                        name: customerType.name,
+                                                        usageCount: customerType.sales_transactions_count ?? 0,
+                                                    })
+                                                }
+                                            >
+                                                <Trash2 className="text-destructive" />
+                                            </Button>
+                                        </div>
                                     </div>
                                 ))}
                                 {customerTypes.length === 0 && <p className="text-muted-foreground text-sm">No customer types yet.</p>}
+                                <p className="text-muted-foreground pt-1 text-xs">Customer types used by past sales cannot be removed.</p>
                             </CardContent>
                         </Card>
                     </div>
@@ -443,19 +552,23 @@ export default function BeverageIndex({
                 </DialogContent>
             </Dialog>
 
-            <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
+            <Dialog
+                open={categoryDialogOpen}
+                onOpenChange={(open) => {
+                    setCategoryDialogOpen(open);
+                    if (!open) setEditingCategory(null);
+                }}
+            >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Add category</DialogTitle>
-                        <DialogDescription>New categories will be available when adding a beverage.</DialogDescription>
+                        <DialogTitle>{editingCategory ? 'Edit category' : 'Add category'}</DialogTitle>
+                        <DialogDescription>
+                            {editingCategory
+                                ? 'Renaming this category also updates the category shown on its beverages.'
+                                : 'New categories will be available when adding a beverage.'}
+                        </DialogDescription>
                     </DialogHeader>
-                    <form
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            categoryForm.post(route('beverage-categories.store'), { onSuccess: () => setCategoryDialogOpen(false) });
-                        }}
-                        className="space-y-4"
-                    >
+                    <form onSubmit={submitCategory} className="space-y-4">
                         <div className="space-y-2">
                             <Label htmlFor="category-name">Category name</Label>
                             <Input
@@ -470,26 +583,30 @@ export default function BeverageIndex({
                                 Cancel
                             </Button>
                             <Button type="submit" disabled={categoryForm.processing}>
-                                {categoryForm.processing ? 'Saving...' : 'Create category'}
+                                {categoryForm.processing ? 'Saving...' : editingCategory ? 'Save changes' : 'Create category'}
                             </Button>
                         </DialogFooter>
                     </form>
                 </DialogContent>
             </Dialog>
 
-            <Dialog open={customerTypeDialogOpen} onOpenChange={setCustomerTypeDialogOpen}>
+            <Dialog
+                open={customerTypeDialogOpen}
+                onOpenChange={(open) => {
+                    setCustomerTypeDialogOpen(open);
+                    if (!open) setEditingCustomerType(null);
+                }}
+            >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Add customer type</DialogTitle>
-                        <DialogDescription>New types will be available when recording a sale.</DialogDescription>
+                        <DialogTitle>{editingCustomerType ? 'Edit customer type' : 'Add customer type'}</DialogTitle>
+                        <DialogDescription>
+                            {editingCustomerType
+                                ? 'The updated name will be used for future checkouts and shown on existing sales.'
+                                : 'New types will be available when recording a sale.'}
+                        </DialogDescription>
                     </DialogHeader>
-                    <form
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            customerTypeForm.post(route('customer-types.store'), { onSuccess: () => setCustomerTypeDialogOpen(false) });
-                        }}
-                        className="space-y-4"
-                    >
+                    <form onSubmit={submitCustomerType} className="space-y-4">
                         <div className="space-y-2">
                             <Label htmlFor="customer-type-name">Customer type name</Label>
                             <Input
@@ -504,10 +621,45 @@ export default function BeverageIndex({
                                 Cancel
                             </Button>
                             <Button type="submit" disabled={customerTypeForm.processing}>
-                                {customerTypeForm.processing ? 'Saving...' : 'Create type'}
+                                {customerTypeForm.processing ? 'Saving...' : editingCustomerType ? 'Save changes' : 'Create type'}
                             </Button>
                         </DialogFooter>
                     </form>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
+                open={removalTarget !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setRemovalTarget(null);
+                        removalForm.clearErrors();
+                    }
+                }}
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Remove {removalTarget?.kind}?</DialogTitle>
+                        <DialogDescription>
+                            {removalTarget?.usageCount
+                                ? `${removalTarget.name} is currently in use and cannot be removed.`
+                                : `${removalTarget?.name} will be permanently removed.`}
+                        </DialogDescription>
+                    </DialogHeader>
+                    {removalForm.errors.name && <p role="alert" className="text-destructive text-sm">{removalForm.errors.name}</p>}
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => setRemovalTarget(null)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={removalForm.processing || (removalTarget?.usageCount ?? 0) > 0}
+                            onClick={removeManagedItem}
+                        >
+                            {removalForm.processing ? 'Removing...' : 'Remove'}
+                        </Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </AppLayout>

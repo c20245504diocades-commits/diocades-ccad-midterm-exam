@@ -49,7 +49,7 @@ class AuthenticationTest extends TestCase
         $response = $this->actingAs($user)->post('/logout');
 
         $this->assertGuest();
-        $response->assertRedirect(route('welcome'));
+        $response->assertRedirect(route('login'));
         $this->get(route('welcome'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('welcome'));

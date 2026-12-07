@@ -4,12 +4,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, Coffee, CreditCard, ExternalLink, Receipt, ShoppingBag, Wallet } from 'lucide-react';
+import { Coffee, ExternalLink, Receipt, ShoppingBag, Wallet } from 'lucide-react';
 
 type Summary = {
     todaySales: number;
     todayOrders: number;
-    averageOrder: number;
     menuItems: number;
 };
 
@@ -23,6 +22,7 @@ type RecentTransaction = {
     total_paid: string;
     created_at: string;
     cashier: { id: number; name: string } | null;
+    items: { quantity: number; beverage: { name: string } | null }[];
 };
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
@@ -51,7 +51,6 @@ export default function Dashboard({
     const metrics = [
         { label: "Today's sales", value: formatCurrency(summary.todaySales), detail: 'Revenue collected today', icon: Wallet },
         { label: 'Orders today', value: summary.todayOrders.toLocaleString(), detail: 'Completed transactions', icon: ShoppingBag },
-        { label: 'Average order', value: formatCurrency(summary.averageOrder), detail: 'Per completed transaction', icon: CreditCard },
         { label: 'Menu items', value: summary.menuItems.toLocaleString(), detail: 'Drinks in your menu', icon: Coffee },
     ];
 
@@ -184,19 +183,14 @@ export default function Dashboard({
                             <CardTitle className="text-lg">Recent transactions</CardTitle>
                             <CardDescription>Your latest completed orders</CardDescription>
                         </div>
-                        <Button variant="ghost" size="sm" asChild>
-                            <Link href="/">
-                                New sale
-                                <ArrowRight />
-                            </Link>
-                        </Button>
                     </CardHeader>
                     <CardContent>
                         {recentTransactions.length > 0 ? (
                             <div className="overflow-x-auto">
-                                <table className="w-full min-w-[640px] text-sm">
+                                <table className="w-full min-w-[760px] text-sm">
                                     <thead>
                                         <tr className="text-muted-foreground border-b text-left text-xs">
+                                            <th className="pb-3 font-medium">Order</th>
                                             <th className="pb-3 font-medium">Receipt</th>
                                             <th className="pb-3 font-medium">Cashier</th>
                                             <th className="pb-3 font-medium">Customer</th>
@@ -208,6 +202,11 @@ export default function Dashboard({
                                     <tbody>
                                         {recentTransactions.map((transaction) => (
                                             <tr key={transaction.id} className="border-b last:border-0">
+                                                <td className="py-3.5 font-medium">
+                                                    {transaction.items
+                                                        .map((item) => `${item.quantity} × ${item.beverage?.name ?? 'Beverage'}`)
+                                                        .join(', ')}
+                                                </td>
                                                 <td className="py-3.5 font-medium">{transaction.receipt_code}</td>
                                                 <td className="text-muted-foreground py-3.5">{transaction.cashier?.name ?? '—'}</td>
                                                 <td className="py-3.5">

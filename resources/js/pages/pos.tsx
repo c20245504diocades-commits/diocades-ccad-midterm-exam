@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Coffee, Minus, Pencil, Plus, Search, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -46,7 +46,12 @@ type Receipt = { receiptCode: string; subtotal: string; taxAmount: string; total
 const money = (amount: number | string) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(amount));
 const sizePrice = (basePrice: number | string, size: string) =>
     Math.max(0, Math.round(Number(basePrice) * 100) + (size === 'Small' ? -1000 : size === 'Large' ? 1000 : 0)) / 100;
-const productColors = ['bg-[#eadbc9]', 'bg-[#e4e8dd]', 'bg-[#eee2d5]', 'bg-[#dfe8e8]'];
+const productColors = [
+    'bg-[#eadbc9] dark:bg-[#40342a]',
+    'bg-[#e4e8dd] dark:bg-[#343b32]',
+    'bg-[#eee2d5] dark:bg-[#40352c]',
+    'bg-[#dfe8e8] dark:bg-[#303a3b]',
+];
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Point of sale', href: '/' }];
 
 export default function Pos({
@@ -114,6 +119,16 @@ export default function Pos({
 
     function removeLine(key: number) {
         setCart((current) => current.filter((line) => line.key !== key));
+    }
+
+    function changeCashier(value: string) {
+        const cashierId = Number(value);
+        setData('cashier_id', cashierId);
+        router.post(
+            route('cashier-on-shift.update'),
+            { cashier_id: cashierId },
+            { preserveScroll: true, preserveState: true },
+        );
     }
 
     function checkout() {
@@ -184,13 +199,13 @@ export default function Pos({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Point of Sale" />
-            <main className="pos-theme min-h-screen bg-[#f7f5f0] text-[#29251f]">
-                <header className="border-b border-[#e9e3d8] bg-[#fbfaf7]/95">
+            <main className="pos-theme min-h-screen bg-background text-foreground">
+                <header className="border-b border-border bg-background/95">
                     <div className="mx-auto flex max-w-[1600px] justify-end px-4 py-3.5 sm:px-6 lg:px-10">
-                        <div className="flex items-center gap-3 rounded-full border border-[#e7e1d7] bg-white px-4 py-2 text-sm">
+                        <div className="flex items-center gap-3 rounded-full border border-border bg-card px-4 py-2 text-sm">
                             <span className="size-2 rounded-full bg-[#66845e]" />
-                            <span className="text-[#756d62]">On shift</span>
-                            <Select value={String(data.cashier_id)} onValueChange={(value) => setData('cashier_id', Number(value))}>
+                            <span className="text-muted-foreground">On shift</span>
+                            <Select value={String(data.cashier_id)} onValueChange={changeCashier}>
                                 <SelectTrigger
                                     aria-label="Select cashier on shift"
                                     className="h-auto w-auto gap-1 border-0 bg-transparent px-0 py-0 font-semibold shadow-none focus:ring-0 focus:ring-offset-0"
@@ -213,11 +228,11 @@ export default function Pos({
                     <section className="min-w-0">
                         <div className="mb-7 flex flex-col justify-between gap-5 md:flex-row md:items-end">
                             <div>
-                                <p className="mb-2 flex items-center gap-2 text-xs font-bold tracking-[0.2em] text-[#9a6f42] uppercase">
+                                <p className="mb-2 flex items-center gap-2 text-xs font-bold tracking-[0.2em] text-primary uppercase">
                                     <Sparkles size={14} /> Freshly made, just for you
                                 </p>
                                 <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">Make it a good one.</h1>
-                                <p className="mt-2 text-sm text-[#81796e]">Choose a favorite and make it yours. Menu prices include 12% VAT.</p>
+                                <p className="text-muted-foreground mt-2 text-sm">Choose a favorite and make it yours. Menu prices include 12% VAT.</p>
                             </div>
                             <div className="relative w-full md:max-w-64">
                                 <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
@@ -226,7 +241,7 @@ export default function Pos({
                                     placeholder="Find a drink..."
                                     value={search}
                                     onChange={(event) => setSearch(event.target.value)}
-                                    className="h-11 border-[#e7e1d7] bg-white pl-9"
+                                    className="h-11 border-input bg-card pl-9"
                                 />
                                 {search && (
                                     <Button
@@ -235,7 +250,7 @@ export default function Pos({
                                         size="icon"
                                         aria-label="Clear search"
                                         onClick={() => setSearch('')}
-                                        className="absolute top-1/2 right-1 size-8 -translate-y-1/2 text-[#81796e]"
+                                        className="text-muted-foreground absolute top-1/2 right-1 size-8 -translate-y-1/2"
                                     >
                                         <X />
                                     </Button>
@@ -255,7 +270,7 @@ export default function Pos({
                                     key={item}
                                     value={item}
                                     aria-label={item}
-                                    className="h-9 shrink-0 rounded-full border border-transparent bg-white px-5 text-sm text-[#786f63] shadow-none data-[state=on]:bg-[#493627] data-[state=on]:text-white data-[state=on]:hover:bg-[#35271d]"
+                                    className="bg-card text-muted-foreground h-9 shrink-0 rounded-full border border-transparent px-5 text-sm shadow-none data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90"
                                 >
                                     {item}
                                 </ToggleGroupItem>
@@ -266,32 +281,32 @@ export default function Pos({
                             {filteredBeverages.map((beverage, index) => (
                                 <Card
                                     key={beverage.id}
-                                    className="group overflow-hidden rounded-2xl border-[#ebe5db] bg-white shadow-none transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#66543e]/[0.07]"
+                                    className="group overflow-hidden rounded-2xl border-border bg-card shadow-none transition duration-200 hover:-translate-y-0.5 hover:shadow-lg"
                                 >
                                     <div className={`relative flex h-36 items-center justify-center ${productColors[index % productColors.length]}`}>
                                         <Badge
                                             variant="secondary"
-                                            className="absolute top-4 left-4 bg-white/80 text-[10px] font-bold tracking-[0.14em] text-[#76614a] uppercase hover:bg-white/80"
+                                            className="bg-card/85 text-secondary-foreground hover:bg-card/85 absolute top-4 left-4 text-[10px] font-bold tracking-[0.14em] uppercase"
                                         >
                                             {beverage.category}
                                         </Badge>
-                                        <div className="grid size-[76px] place-items-center rounded-full border border-white/60 bg-white/35 text-[#6b4c32]">
+                                        <div className="text-primary border-border/60 bg-background/35 grid size-[76px] place-items-center rounded-full border">
                                             <Coffee size={35} strokeWidth={1.3} />
                                         </div>
-                                        <span className="absolute right-4 bottom-3 font-serif text-xl font-semibold text-[#4c3928]">
+                                        <span className="text-foreground absolute right-4 bottom-3 font-serif text-xl font-semibold">
                                             {money(beverage.unit_price)}
                                         </span>
                                     </div>
                                     <CardContent className="p-4">
                                         <h2 className="font-serif text-xl font-semibold">{beverage.name}</h2>
-                                        <p className="mt-1 min-h-10 text-sm leading-5 text-[#8b8378]">
+                                        <p className="text-muted-foreground mt-1 min-h-10 text-sm leading-5">
                                             {beverage.description || 'Freshly prepared with care.'}
                                         </p>
                                         <Button
                                             type="button"
                                             variant="secondary"
                                             onClick={() => addToCart(beverage)}
-                                            className="mt-4 w-full bg-[#f4f0e9] text-[#4c3928] hover:bg-[#493627] hover:text-white"
+                                            className="bg-secondary text-secondary-foreground mt-4 w-full hover:bg-primary hover:text-primary-foreground"
                                         >
                                             <Plus /> Add to order
                                         </Button>
@@ -299,15 +314,15 @@ export default function Pos({
                                 </Card>
                             ))}
                             {filteredBeverages.length === 0 && (
-                                <Card className="col-span-full border-dashed border-[#d8d0c4] bg-white/60 shadow-none">
+                                <Card className="border-border bg-card/60 col-span-full border-dashed shadow-none">
                                     <CardContent className="flex min-h-48 flex-col items-center justify-center text-center">
-                                        <Coffee className="size-8 text-[#b8ad9d]" />
+                                        <Coffee className="text-muted-foreground size-8" />
                                         <p className="mt-3 font-medium">No drinks found</p>
                                         <p className="text-muted-foreground mt-1 text-sm">Try another search or choose a different category.</p>
                                         {(search || category !== 'All items') && (
                                             <Button
                                                 variant="link"
-                                                className="mt-1 text-[#76583a]"
+                                                className="text-primary mt-1"
                                                 onClick={() => {
                                                     setSearch('');
                                                     setCategory('All items');
@@ -321,27 +336,27 @@ export default function Pos({
                             )}
                         </div>
 
-                        <Card className="mt-6 overflow-hidden border-0 bg-[#eee8dd] shadow-none">
+                        <Card className="bg-muted mt-6 overflow-hidden border-0 shadow-none">
                             <CardContent className="flex flex-col justify-between gap-2 p-5 sm:flex-row sm:items-center sm:px-7">
                                 <div>
                                     <p className="font-serif text-lg font-semibold">A little extra goes a long way.</p>
-                                    <p className="mt-1 text-sm text-[#81796e]">Try an extra shot, oat milk, or vanilla.</p>
+                                    <p className="text-muted-foreground mt-1 text-sm">Try an extra shot, oat milk, or vanilla.</p>
                                 </div>
-                                <p className="text-xs font-semibold tracking-[0.14em] text-[#9a6f42] uppercase">Made with care, every time</p>
+                                <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">Made with care, every time</p>
                             </CardContent>
                         </Card>
                     </section>
 
                     <aside className="lg:sticky lg:top-24">
-                        <Card className="rounded-2xl border-[#e9e3d8] bg-white shadow-sm">
-                            <CardHeader className="flex-row items-center justify-between border-b border-[#eee9e1] px-5 py-4">
+                        <Card className="border-border bg-card rounded-2xl shadow-sm">
+                            <CardHeader className="border-border flex-row items-center justify-between border-b px-5 py-4">
                                 <div className="flex items-center gap-3">
-                                    <span className="grid size-10 place-items-center rounded-xl bg-[#f4f0e9] text-[#62482f]">
+                                    <span className="bg-secondary text-secondary-foreground grid size-10 place-items-center rounded-xl">
                                         <ShoppingBag size={19} />
                                     </span>
                                     <div>
                                         <CardTitle className="font-serif text-xl">Your order</CardTitle>
-                                        <p className="text-xs text-[#938b80]">
+                                        <p className="text-muted-foreground text-xs">
                                             {itemCount} {itemCount === 1 ? 'item' : 'items'}
                                         </p>
                                     </div>
@@ -352,7 +367,7 @@ export default function Pos({
                                     size="sm"
                                     onClick={() => setCart([])}
                                     disabled={!cart.length}
-                                    className="h-8 px-2 text-xs text-[#9c6959] hover:text-[#744a3d]"
+                                    className="text-destructive h-8 px-2 text-xs hover:text-destructive/80"
                                 >
                                     <Trash2 /> Clear all
                                 </Button>
@@ -360,16 +375,16 @@ export default function Pos({
 
                             <CardContent className="p-5">
                                 {flash?.success && (
-                                    <div role="status" className="mb-4 rounded-xl border border-[#cbd9c1] bg-[#f1f6ed] p-4 text-sm text-[#49643f]">
+                                    <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200">
                                         {flash.success}
                                     </div>
                                 )}
                                 {flash?.receipt && (
-                                    <div role="status" className="mb-4 rounded-xl border border-[#cbd9c1] bg-[#f1f6ed] p-4 text-sm">
-                                        <div className="font-semibold text-[#49643f]">
+                                    <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm dark:border-emerald-900 dark:bg-emerald-950/60">
+                                        <div className="font-semibold text-emerald-900 dark:text-emerald-200">
                                             {flash.receipt.updated ? 'Order updated' : 'Sale complete'}
                                         </div>
-                                        <p className="mt-1 text-[#65765d]">
+                                        <p className="text-emerald-800 dark:text-emerald-300 mt-1">
                                             {flash.receipt.receiptCode} · {money(flash.receipt.totalPaid)}
                                         </p>
                                     </div>
@@ -382,11 +397,11 @@ export default function Pos({
                                         const lineTotal = (unitPrice + addOnPrice) * line.quantity;
 
                                         return (
-                                            <div key={line.key} className="rounded-xl bg-[#faf9f6] p-3">
+                                            <div key={line.key} className="bg-muted rounded-xl p-3">
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div className="min-w-0">
                                                         <p className="truncate text-sm font-semibold">{line.beverage.name}</p>
-                                                        <p className="mt-0.5 text-xs text-[#8b8378]">{money(unitPrice)} each · VAT included</p>
+                                                        <p className="text-muted-foreground mt-0.5 text-xs">{money(unitPrice)} each · VAT included</p>
                                                     </div>
                                                     <Button
                                                         type="button"
@@ -394,14 +409,14 @@ export default function Pos({
                                                         size="icon"
                                                         aria-label={`Remove ${line.beverage.name}`}
                                                         onClick={() => removeLine(line.key)}
-                                                        className="size-7 shrink-0 text-[#aaa196] hover:text-[#9c6959]"
+                                                        className="text-muted-foreground hover:text-destructive size-7 shrink-0"
                                                     >
                                                         <X />
                                                     </Button>
                                                 </div>
                                                 <div className="mt-2 grid grid-cols-2 gap-2">
                                                     <Select value={line.size} onValueChange={(value) => updateLine(line.key, { size: value })}>
-                                                        <SelectTrigger aria-label={`${line.beverage.name} size`} className="h-9 bg-white text-xs">
+                                                        <SelectTrigger aria-label={`${line.beverage.name} size`} className="bg-card h-9 text-xs">
                                                             <SelectValue />
                                                         </SelectTrigger>
                                                         <SelectContent>
@@ -416,7 +431,7 @@ export default function Pos({
                                                         value={line.addOnId || 'none'}
                                                         onValueChange={(value) => updateLine(line.key, { addOnId: value === 'none' ? '' : value })}
                                                     >
-                                                        <SelectTrigger aria-label={`${line.beverage.name} add-on`} className="h-9 bg-white text-xs">
+                                                        <SelectTrigger aria-label={`${line.beverage.name} add-on`} className="bg-card h-9 text-xs">
                                                             <SelectValue />
                                                         </SelectTrigger>
                                                         <SelectContent>
@@ -441,7 +456,7 @@ export default function Pos({
                                                                     ? removeLine(line.key)
                                                                     : updateLine(line.key, { quantity: line.quantity - 1 })
                                                             }
-                                                            className="size-7 rounded-full bg-white"
+                                                            className="bg-card size-7 rounded-full"
                                                         >
                                                             <Minus />
                                                         </Button>
@@ -452,7 +467,7 @@ export default function Pos({
                                                             size="icon"
                                                             aria-label={`Increase ${line.beverage.name} quantity`}
                                                             onClick={() => updateLine(line.key, { quantity: line.quantity + 1 })}
-                                                            className="size-7 rounded-full bg-white"
+                                                            className="bg-card size-7 rounded-full"
                                                         >
                                                             <Plus />
                                                         </Button>
@@ -464,18 +479,18 @@ export default function Pos({
                                     })}
                                     {cart.length === 0 && (
                                         <div className="flex min-h-36 flex-col items-center justify-center text-center">
-                                            <ShoppingBag size={24} className="text-[#c2b9ab]" />
-                                            <p className="mt-2 text-sm text-[#938b80]">Your next favorite starts here.</p>
+                                            <ShoppingBag size={24} className="text-muted-foreground" />
+                                            <p className="text-muted-foreground mt-2 text-sm">Your next favorite starts here.</p>
                                         </div>
                                     )}
                                 </div>
 
-                                <div className="mt-3 space-y-2 border-t border-[#eee9e1] py-4 text-sm">
-                                    <div className="flex justify-between text-[#81796e]">
+                                <div className="border-border mt-3 space-y-2 border-t py-4 text-sm">
+                                    <div className="text-muted-foreground flex justify-between">
                                         <span>Subtotal (VAT included)</span>
                                         <span>{money(subtotal)}</span>
                                     </div>
-                                    <div className="flex justify-between text-[#81796e]">
+                                    <div className="text-muted-foreground flex justify-between">
                                         <span>
                                             VAT included <span className="text-xs">(12%)</span>
                                         </span>
@@ -490,7 +505,7 @@ export default function Pos({
                                 <div className="space-y-3">
                                     <div className="grid grid-cols-2 gap-2">
                                         <div className="space-y-1.5">
-                                            <Label htmlFor="customer-type" className="text-xs text-[#81796e]">
+                                            <Label htmlFor="customer-type" className="text-muted-foreground text-xs">
                                                 Customer
                                             </Label>
                                             <Select value={data.customer_type} onValueChange={(value) => setData('customer_type', value)}>
@@ -507,7 +522,7 @@ export default function Pos({
                                             </Select>
                                         </div>
                                         <div className="space-y-1.5">
-                                            <Label htmlFor="payment-channel" className="text-xs text-[#81796e]">
+                                            <Label htmlFor="payment-channel" className="text-muted-foreground text-xs">
                                                 Payment
                                             </Label>
                                             <Select value={data.payment_channel} onValueChange={(value) => setData('payment_channel', value)}>
@@ -533,7 +548,7 @@ export default function Pos({
                                         type="button"
                                         onClick={checkout}
                                         disabled={!cart.length || processing}
-                                        className="h-12 w-full bg-[#493627] text-sm font-semibold text-white hover:bg-[#35271d]"
+                                        className="bg-primary text-primary-foreground h-12 w-full text-sm font-semibold hover:bg-primary/90"
                                     >
                                         {processing ? (
                                             'Processing...'
@@ -550,54 +565,61 @@ export default function Pos({
                 </div>
 
                 <section className="mx-auto max-w-[1600px] px-4 pb-8 sm:px-6 lg:px-8">
-                    <div className="border-t border-[#e9e3d8] pt-5">
+                    <div className="border-border border-t pt-5">
                         <div className="mb-4 flex items-end justify-between gap-3">
                             <div>
                                 <h2 className="font-serif text-xl font-semibold">Recent orders</h2>
-                                <p className="mt-1 text-sm text-[#81796e]">Edit order details or remove an order.</p>
+                                <p className="text-muted-foreground mt-1 text-sm">Edit order details or remove an order.</p>
                             </div>
-                            <span className="text-xs text-[#938b80]">Latest {recentTransactions.length}</span>
+                            <span className="text-muted-foreground text-xs">Latest {recentTransactions.length}</span>
                         </div>
                         {recentTransactions.length > 0 ? (
                             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                                 {recentTransactions.map((transaction) => (
-                                    <Card key={transaction.id} className="border-[#e9e3d8] bg-white shadow-none">
+                                    <Card key={transaction.id} className="border-border bg-card shadow-none">
                                         <CardContent className="flex h-full flex-col justify-between gap-4 p-4">
                                             <div>
                                                 <div className="flex flex-wrap items-start justify-between gap-2">
-                                                    <p className="font-semibold">{transaction.receipt_code}</p>
+                                                    <p className="font-semibold">
+                                                        {transaction.items
+                                                            .map(
+                                                                (item) =>
+                                                                    `${item.quantity} × ${item.beverage?.name ?? 'Beverage'} (${item.size})${item.add_on ? ` + ${item.add_on.name}` : ''}`,
+                                                            )
+                                                            .join(' · ')}
+                                                    </p>
                                                     <p className="text-sm font-bold">{money(transaction.total_paid)}</p>
                                                 </div>
-                                                <p className="mt-1 text-xs text-[#81796e]">
+                                                <p className="text-muted-foreground mt-1 text-xs">
                                                     {transaction.items.reduce((count, item) => count + item.quantity, 0)} drinks
                                                     {' · '}
                                                     {new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(transaction.created_at))}
                                                 </p>
-                                                <p className="mt-2 text-xs leading-5 text-[#938b80]">
-                                                    {transaction.items.map((item) => `${item.quantity} × ${item.beverage?.name ?? 'Beverage'}${item.add_on ? ` + ${item.add_on.name}` : ''}`).join(' · ')}
-                                                </p>
                                             </div>
-                                            <div className="flex justify-end gap-2 border-t border-[#f0ece5] pt-3">
-                                                <Button type="button" variant="outline" size="sm" onClick={() => openOrderEditor(transaction)}>
-                                                    <Pencil /> Edit
-                                                </Button>
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="sm"
-                                                    className="border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800"
-                                                    onClick={() => setDeletingTransaction(transaction)}
-                                                >
-                                                    <Trash2 /> Remove
-                                                </Button>
+                                            <div className="border-border flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                                                <p className="text-muted-foreground text-xs">{transaction.receipt_code}</p>
+                                                <div className="flex justify-end gap-2">
+                                                    <Button type="button" variant="outline" size="sm" onClick={() => openOrderEditor(transaction)}>
+                                                        <Pencil /> Edit
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
+                                                        onClick={() => setDeletingTransaction(transaction)}
+                                                    >
+                                                        <Trash2 /> Remove
+                                                    </Button>
+                                                </div>
                                             </div>
                                         </CardContent>
                                     </Card>
                                 ))}
                             </div>
                         ) : (
-                            <Card className="border-dashed border-[#e1d9cc] bg-transparent shadow-none">
-                                <CardContent className="py-8 text-center text-sm text-[#81796e]">
+                            <Card className="border-border border-dashed bg-transparent shadow-none">
+                                <CardContent className="text-muted-foreground py-8 text-center text-sm">
                                     Completed orders will appear here.
                                 </CardContent>
                             </Card>
@@ -643,7 +665,7 @@ export default function Pos({
                             {editForm.data.items.map((item, index) => (
                                 <div
                                     key={`${editingTransaction?.id}-${index}`}
-                                    className="grid gap-2 rounded-xl border border-[#e9e3d8] p-3 sm:grid-cols-[minmax(0,1.3fr)_0.8fr_1fr_0.7fr_auto] sm:items-end"
+                                    className="border-border grid gap-2 rounded-xl border p-3 sm:grid-cols-[minmax(0,1.3fr)_0.8fr_1fr_0.7fr_auto] sm:items-end"
                                 >
                                     <div className="space-y-1">
                                         <Label htmlFor={`edit-beverage-${index}`}>Beverage</Label>
@@ -723,7 +745,7 @@ export default function Pos({
                             {editForm.errors.items && <p role="alert" className="text-sm text-red-600">{editForm.errors.items}</p>}
                         </div>
 
-                        <div className="flex justify-end border-t border-[#e9e3d8] pt-3 text-sm font-semibold">
+                        <div className="border-border flex justify-end border-t pt-3 text-sm font-semibold">
                             Updated total (VAT included): {money(editedOrderTotal())}
                         </div>
 
