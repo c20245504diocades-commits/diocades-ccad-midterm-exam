@@ -40,8 +40,7 @@ class SalesTransactionController extends Controller
 
     public function pos(): Response
     {
-        $cashier = User::query()->whereKey(session('cashier_on_shift_id'))->first(['id', 'name'])
-            ?? User::query()->orderBy('name')->firstOrFail(['id', 'name']);
+        $cashier = request()->user()->only(['id', 'name']);
 
         return Inertia::render('pos', [
             'beverages' => Beverage::query()
@@ -63,7 +62,9 @@ class SalesTransactionController extends Controller
 
     public function store(StoreSalesTransactionRequest $request, CoffeeShopService $service): JsonResponse|RedirectResponse
     {
-        $transaction = $service->createTransaction($request->validated());
+        $data = $request->validated();
+        $data['cashier_id'] = $request->user()->id;
+        $transaction = $service->createTransaction($data);
 
         if ($request->expectsJson()) {
             return response()->json($transaction, 201);
@@ -82,7 +83,9 @@ class SalesTransactionController extends Controller
         string $sales_transaction,
         CoffeeShopService $service,
     ): JsonResponse|RedirectResponse {
-        $transaction = $service->updateTransaction($sales_transaction, $request->validated());
+        $data = $request->validated();
+        $data['cashier_id'] = $request->user()->id;
+        $transaction = $service->updateTransaction($sales_transaction, $data);
 
         if ($request->expectsJson()) {
             return response()->json($transaction);
