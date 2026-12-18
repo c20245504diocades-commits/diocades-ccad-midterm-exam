@@ -22,9 +22,15 @@ export default function AppearanceToggleDropdown({ className = '', ...props }: H
         <div className={className} {...props}>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-9 w-9 rounded-md">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9 rounded-md"
+                        aria-label="Toggle appearance"
+                        title="Toggle appearance"
+                    >
                         {getCurrentIcon()}
-                        <span className="sr-only">Toggle theme</span>
+                        <span className="sr-only">Toggle appearance</span>
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">

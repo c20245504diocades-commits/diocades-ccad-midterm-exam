@@ -4,11 +4,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { Coffee, Minus, Pencil, Plus, Search, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -58,14 +57,12 @@ export default function Pos({
     beverages,
     addOns,
     customerTypes,
-    cashiers,
     cashier,
     recentTransactions,
 }: {
     beverages: Beverage[];
     addOns: AddOn[];
     customerTypes: CustomerType[];
-    cashiers: { id: number; name: string }[];
     cashier: { id: number; name: string };
     recentTransactions: RecentTransaction[];
 }) {
@@ -119,16 +116,6 @@ export default function Pos({
 
     function removeLine(key: number) {
         setCart((current) => current.filter((line) => line.key !== key));
-    }
-
-    function changeCashier(value: string) {
-        const cashierId = Number(value);
-        setData('cashier_id', cashierId);
-        router.post(
-            route('cashier-on-shift.update'),
-            { cashier_id: cashierId },
-            { preserveScroll: true, preserveState: true },
-        );
     }
 
     function checkout() {
@@ -205,21 +192,7 @@ export default function Pos({
                         <div className="flex items-center gap-3 rounded-full border border-border bg-card px-4 py-2 text-sm">
                             <span className="size-2 rounded-full bg-[#66845e]" />
                             <span className="text-muted-foreground">On shift</span>
-                            <Select value={String(data.cashier_id)} onValueChange={changeCashier}>
-                                <SelectTrigger
-                                    aria-label="Select cashier on shift"
-                                    className="h-auto w-auto gap-1 border-0 bg-transparent px-0 py-0 font-semibold shadow-none focus:ring-0 focus:ring-offset-0"
-                                >
-                                    <SelectValue placeholder={cashier.name} />
-                                </SelectTrigger>
-                                <SelectContent align="end">
-                                    {cashiers.map((availableCashier) => (
-                                        <SelectItem key={availableCashier.id} value={String(availableCashier.id)}>
-                                            {availableCashier.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <span className="font-semibold">{cashier.name}</span>
                         </div>
                     </div>
                 </header>

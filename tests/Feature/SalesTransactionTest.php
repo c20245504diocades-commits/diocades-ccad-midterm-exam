@@ -30,13 +30,10 @@ class SalesTransactionTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
-    public function test_selected_cashier_stays_on_shift_after_visiting_dashboard(): void
+    public function test_logged_in_user_is_the_cashier_on_shift(): void
     {
         $this->seed();
-        $cashier = User::query()->where('name', 'Alex Morgan')->firstOrFail();
-
-        $this->post(route('cashier-on-shift.update'), ['cashier_id' => $cashier->id])
-            ->assertRedirect();
+        $cashier = auth()->user();
         $this->get('/dashboard')->assertOk();
         $this->get('/')
             ->assertOk()
@@ -54,13 +51,12 @@ class SalesTransactionTest extends TestCase
                 ->has('beverages', 6)
                 ->has('addOns', 3)
                 ->has('customerTypes', 3)
-                ->has('cashiers', 3)
                 ->has('recentTransactions', 0)
                 ->where('beverages.0.unit_price', '40.00')
                 ->where('addOns.0.price', '10.00')
                 ->where('addOns.1.price', '5.00')
                 ->where('addOns.2.price', '5.00')
-                ->where('cashier.name', 'Alex Morgan'));
+                ->where('cashier.name', auth()->user()->name));
     }
 
     public function test_pos_includes_recent_order_details_for_editing(): void
